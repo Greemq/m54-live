@@ -250,6 +250,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <label><input type="checkbox" id="optRts"> RTS</label>
   <label><input type="checkbox" id="optVanos" checked> Опрашивать цели VANOS</label>
   <label><input type="checkbox" id="optEgs" checked> Опрашивать АКПП (GS20, 0x32)</label>
+  <label><input type="checkbox" id="optIhka"> Писать климат (IHKA, 0x5B) в общий лог</label>
+  <label>Команды IHKA <input id="ihkaCmd" value="0B" placeholder="hex через запятую" style="width:140px"></label>
+  <p>Климат опрашивается раз в 2 с. Раскладка ответа IHKA пока не известна, поэтому в лог идут сырые байты: колонки <code>IhkaOk</code> и <code>Ihka_hex</code> (ответы на команды через «|»). Рабочую команду подберите в DS2-консоли ниже, несколько команд пишутся через запятую.</p>
   <label><button id="btnDemo">Демо без машины</button></label>
   <p>Расход «по впрыску» считается из времени открытия форсунок (минус ~1 мс мёртвого времени) при 237 см³/мин. «По ДМРВ» — из воздуха при лямбде 1, на сбросе газа и при обогащении врёт.</p>
   <p>DTR/RTS переключают режим у некоторых кабелей K+DCAN. Если DME не отвечает — попробуйте включить DTR и переподключиться.</p>
@@ -325,7 +328,7 @@ const BITS_DIGITAL = [['LoadState',0,0x03,null],['SwKO',0,0x80,0x80],['SwAC',0,0
   ['CatHeat',3,0x80,0x80],['DmtlValve',3,0x40,0x40],['EmlLamp',3,0x20,0x20],['MIL',3,0x10,0x10],['Purge',3,0x08,0x08],['DISA',3,0x04,0x04],['AscInt',3,0x02,0x02],['TmotStat',3,0x01,0x01],
   ['CruiseIdle',4,0x80,0x80],['CruiseDecel',4,0x40,0x40],['CruiseResume',4,0x20,0x20],['CruiseAccel',4,0x10,0x10],['CruiseTipDown',4,0x08,0x08],['CruiseTipUp',4,0x04,0x04],['CruiseOff',4,0x02,0x02],['CruiseHardOff',4,0x01,0x01],
   ['VanosActive',5,0x80,0x80],['VanosReady',5,0x40,0x40],['VanosPassive',5,0x20,0x20],['CrankAdaptOk',5,0x10,0x10],['LshDn2',5,0x08,0x08],['LshDn1',5,0x04,0x04],['LshUp2',5,0x02,0x02],['LshUp1',5,0x01,0x01]];
-const EXTRA_COLS = ['Gear', 'GearSel', 'TccSlip_rpm', 'AxleDiff_kmh', 'EgsOk'];
+const EXTRA_COLS = ['Gear', 'GearSel', 'TccSlip_rpm', 'AxleDiff_kmh', 'EgsOk', 'IhkaOk', 'Ihka_hex'];
 const COLUMNS = [...BLOCK_MAIN[1], ...BLOCK_VANOS[1], ...BLOCK_ADAPT[1], ...BLOCK_RON[1], ...BLOCK_ROUGH[1], ...BLOCK_TQI[1], ...BLOCK_IDLEAD[1], ...BLOCK_CAT[1], ...BLOCK_OVERREV[1], ...BLOCK_EGS[1]].map(c => c[0]).concat(BITS_DIGITAL.map(b => b[0])).concat(BITS_EGS.map(b => b[0])).concat(EXTRA_COLS);
 
 const $ = id => document.getElementById(id);
@@ -445,7 +448,19 @@ async function readEgs(port, out) {
   decodeBits(r, BITS_EGS, out, 0);
 }
 
+// IHKA (адрес 0x5B): раскладка не выверена, в общий лог пишутся сырые ответы. Значение держится между опросами (раз в 2 с),
+// чтобы каждая строка лога имела последнее известное состояние климата
+const IHKA = 0x5B;
+function ihkaCmds() { return ($('ihkaCmd').value || '').split(',').map(c => c.replace(/\s+/g, '')).filter(c => /^([0-9a-fA-F]{2})+$/.test(c)); }
+async function readIhka(port, out) {
+  const parts = [];
+  for (const c of ihkaCmds()) parts.push((await ds2(port, c, IHKA)).map(b => b.toString(16).padStart(2, '0')).join(''));
+  if (!parts.length) throw new Error('не задана команда');
+  out.Ihka_hex = parts.join('|');
+}
+
 // ===== состояние
+let ihkaErr = 0, ihkaRetry = 0, nextIhka = 0;
 let port = null, running = false, demo = false, egsErr = 0, egsDead = false, egsRetry = 0, egsLastErr = '', egsOk = 0, egsFail = 0;
 const cur = {}; let rec = null; const hist = [];
 let samples = 0, lastRateT = performance.now(), errs = 0, rateHz = 0;
@@ -516,6 +531,11 @@ async function pollLoop() {
           catch (e) { egsLastErr = e.message; egsFail++; cur.EgsOk = 0; for (const f of BLOCK_EGS[1]) cur[f[0]] = null; for (const b of BITS_EGS) cur[b[0]] = null; cur.Gear = cur.GearSel = cur.TccSlip_rpm = cur.AxleDiff_kmh = null;
             if (++egsErr >= 3 && !egsDead) { egsDead = true; msg('АКПП (0x32): ' + e.message + ' (ответов ' + egsOk + ', сбоев ' + egsFail + ') — повторю через 10 с.'); } egsRetry = t + 10000; }
         }
+        if ($('optIhka').checked && t >= nextIhka && t >= ihkaRetry) {
+          nextIhka = t + 2000;
+          try { await readIhka(port, cur); ihkaErr = 0; cur.IhkaOk = 1; }
+          catch (e) { cur.IhkaOk = 0; cur.Ihka_hex = null; if (++ihkaErr === 3) msg('Климат (0x5B): ' + e.message + ' — повторю через 10 с. Проверьте команду в настройках.'); if (ihkaErr >= 3) ihkaRetry = t + 10000; }
+        } else if (!$('optIhka').checked) { cur.IhkaOk = null; cur.Ihka_hex = null; }
         if (t >= nextRough) { await readBlock(port, BLOCK_ROUGH, cur); nextRough = t + 1000; }
         if (t >= nextAdapt) { await readBlock(port, BLOCK_ADAPT, cur); await readBlock(port, BLOCK_RON, cur); await readBlock(port, BLOCK_TQI, cur); await readBlock(port, BLOCK_OVERREV, cur); await readBlock(port, BLOCK_IDLEAD, cur); try { await readBlock(port, BLOCK_CAT, cur); } catch (e) {} nextAdapt = t + 5000; }
         if ($('dsLive').checked && !dsBusy) await dsPoll();
@@ -781,6 +801,9 @@ $('btnRec').onclick = () => {
   }
 };
 $('btnSave').onclick = () => saveLog(window.lastLog);
+for (const id of ['optIhka', 'ihkaCmd']) { const el = $(id), ck = el.type === 'checkbox';
+  try { const v = localStorage.getItem('m54_' + id); if (v != null) { if (ck) el.checked = v === '1'; else el.value = v; } } catch (e) {}
+  el.onchange = () => { try { localStorage.setItem('m54_' + id, ck ? (el.checked ? '1' : '0') : el.value.trim()); } catch (e) {} }; }
 $('optInj').onchange = () => { try { localStorage.setItem('m54_inj', $('optInj').value); } catch (e) {} };
 try { const v = localStorage.getItem('m54_inj'); if (v) $('optInj').value = v; } catch (e) {}
 
