@@ -71,6 +71,11 @@ button.ico.err{color:#fff;background:var(--bad);border-color:var(--bad)}
 button.ico.rec{color:#fff;background:var(--bad);border-color:var(--bad)}
 button.ico.rec svg{animation:bl 1s infinite}
 .msg[hidden]{display:none}
+/* подвкладки внутри «Показаний»: группы плиток, чтобы не листать всё подряд */
+.subtabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0}
+.subtabs button{min-height:40px;padding:4px 12px;font-size:14px;border-radius:10px;background:transparent;color:var(--fg2)}
+.subtabs button.on{background:var(--panel);color:var(--acc);border-color:var(--acc)}
+.sub[hidden]{display:none}
 #gauges{width:100%;height:60vh;min-height:300px;display:block;touch-action:none}
 body.gauges{overflow:hidden;height:100vh}
 body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{height:calc(100vh - 12px)}
@@ -98,6 +103,18 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
 </section>
 
 <section id="tab-all">
+<nav class="subtabs" id="subtabs">
+  <button data-sub="all">Все</button>
+  <button data-sub="engine" class="on">Мотор</button>
+  <button data-sub="mix">Смесь</button>
+  <button data-sub="cyl">Цилиндры</button>
+  <button data-sub="idle">ХХ / дроссель</button>
+  <button data-sub="vanos">VANOS</button>
+  <button data-sub="egs">АКПП</button>
+  <button data-sub="climate">Климат</button>
+  <button data-sub="flags">Флаги</button>
+</nav>
+<div class="sub" data-sub="engine">
 <h2>Двигатель</h2>
 <div class="grid">
   <div class="tile"><div class="k">Обороты</div><div class="v" data-k="RPM" data-d="0">—</div></div>
@@ -125,7 +142,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="tile"><div class="k">Круиз / тормоз</div><div class="v t" id="vCruise">—</div></div>
   <div class="tile"><div class="k">Перекрут</div><div class="v"><span data-k="OverrevMax" data-d="0">—</span><span class="u">об</span></div><div class="s"><span data-k="OverrevCount" data-d="0">—</span> раз</div></div>
 </div>
+</div>
 
+<div class="sub" data-sub="cyl">
 <h2>Равномерность работы по цилиндрам · пропуски зажигания</h2>
 <div class="grid" id="roughGrid">
   <div class="tile"><div class="k">Цил. 1</div><div class="v" data-k="Rough1" data-d="2">—</div><div class="s">пропусков <span data-k="Misfire1" data-d="0">—</span></div></div>
@@ -136,7 +155,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="tile"><div class="k">Цил. 6</div><div class="v" data-k="Rough6" data-d="2">—</div><div class="s">пропусков <span data-k="Misfire6" data-d="0">—</span></div></div>
 </div>
 <div class="msg">Равномерность: чем больше число, тем хуже горит цилиндр (на ХХ у здорового мотора все близки к нулю, выброс одного — форсунка/свеча/катушка/компрессия).</div>
+</div>
 
+<div class="sub" data-sub="egs">
 <h2>АКПП (GS20)</h2>
 <div class="grid">
   <div class="tile"><div class="k">Селектор / передача</div><div class="v t" id="vGear">—</div><div class="s">программа <span id="vProg">—</span></div></div>
@@ -157,7 +178,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="tile"><div class="k">Зад прав.</div><div class="v"><span data-k="WheelRR_kmh" data-d="1">—</span><span class="u">км/ч</span></div></div>
   <div class="tile" id="tAxle"><div class="k">Перед − зад</div><div class="v"><span data-k="AxleDiff_kmh" data-d="1">—</span><span class="u">км/ч</span></div><div class="s">раздатка: &gt;3 км/ч на ровной — пробуксовка</div></div>
 </div>
+</div>
 
+<div class="sub" data-sub="idle">
 <h2>Дроссель, педаль, холостой — подробно</h2>
 <div class="grid">
   <div class="tile"><div class="k">Педаль дорожка 1 / 2</div><div class="v"><span data-k="Pedal1_deg" data-d="1">—</span><span class="u">°</span></div><div class="s"><span data-k="Pedal2_deg" data-d="1">—</span>°</div></div>
@@ -168,7 +191,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="tile"><div class="k">Электровентилятор (запрос)</div><div class="v"><span data-k="EFanReq_pct" data-d="0">—</span><span class="u">%</span></div></div>
   <div class="tile"><div class="k">Давление воздуха</div><div class="v"><span data-k="Baro_hPa" data-d="0">—</span><span class="u">гПа</span></div></div>
 </div>
+</div>
 
+<div class="sub" data-sub="mix">
 <h2>Лямбда-зонды и катализаторы</h2>
 <div class="grid">
   <div class="tile"><div class="k">Подогрев зондов до кат. 1 / 2</div><div class="v"><span data-k="LsHeatUp1_pct" data-d="0">—</span><span class="u">%</span></div><div class="s"><span data-k="LsHeatUp2_pct" data-d="0">—</span> %</div></div>
@@ -176,10 +201,14 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="tile"><div class="k">Диагностика кат. 1 / 2</div><div class="v"><span data-k="CatDiag1" data-d="2">—</span></div><div class="s"><span data-k="CatDiag2" data-d="2">—</span></div></div>
   <div class="tile"><div class="k">Готовность зондов</div><div class="v t" id="vLsh">—</div></div>
 </div>
+</div>
 
+<div class="sub" data-sub="flags">
 <h2>Все флаги DME</h2>
 <div class="tile" style="margin-bottom:8px"><div class="s" id="vFlags" style="color:var(--fg);line-height:1.6">—</div></div>
+</div>
 
+<div class="sub" data-sub="vanos">
 <h2>VANOS — факт / цель</h2>
 <div class="grid">
   <div class="tile wide" id="tVin"><div class="k">Впуск</div><div class="v"><span data-k="VanosIn_deg" data-d="1">—</span><span class="u">°</span></div><div class="s">цель <span data-k="VanosInSet_deg" data-d="1">—</span>° · отставание <span data-k="VanosInErr" data-d="1">—</span>°</div></div>
@@ -189,7 +218,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="legend"><span><i style="background:var(--acc)"></i>впуск факт</span><span><i style="background:var(--set)"></i>впуск цель</span><span>последние 30 с</span></div>
   <canvas id="cv" width="800" height="120"></canvas>
 </div>
+</div>
 
+<div class="sub" data-sub="mix">
 <h2>Смесь</h2>
 <div class="grid">
   <div class="tile" id="tL1"><div class="k">λ-регулятор банк 1 (STFT)</div><div class="v" data-k="Lambda1" data-d="3">—</div></div>
@@ -198,7 +229,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="tile"><div class="k">Адаптация адд. 1 / 2</div><div class="v"><span data-k="AdaptAdd1_ms" data-d="3">—</span><span class="u">мс</span></div><div class="s"><span data-k="AdaptAdd2_ms" data-d="3">—</span> мс</div></div>
   <div class="tile"><div class="k">Октан-адаптация</div><div class="v" data-k="OctaneFactor" data-d="3">—</div></div>
 </div>
+</div>
 
+<div class="sub" data-sub="engine">
 <h2>Температуры и питание</h2>
 <div class="grid">
   <div class="tile"><div class="k">Мотор</div><div class="v"><span data-k="Coolant_C" data-d="0">—</span><span class="u">°C</span></div></div>
@@ -206,6 +239,21 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <div class="tile"><div class="k">Выход радиатора</div><div class="v"><span data-k="RadOut_C" data-d="0">—</span><span class="u">°C</span></div></div>
   <div class="tile"><div class="k">Впуск (коллектор)</div><div class="v"><span data-k="IAT_C" data-d="0">—</span><span class="u">°C</span></div></div>
   <div class="tile"><div class="k">Напряжение</div><div class="v"><span data-k="Ubatt_V" data-d="1">—</span><span class="u">В</span></div></div>
+</div>
+</div>
+
+<div class="sub" data-sub="climate">
+<h2>Климат IHKA — печка</h2>
+<div class="grid">
+  <div class="tile" id="tWt"><div class="k">Радиатор печки факт / цель</div><div class="v"><span data-k="Ihka_WT_C" data-d="0">—</span><span class="u">°C</span></div><div class="s">цель <span data-k="Ihka_WTSoll_C" data-d="0">—</span> °C · мотор <span data-k="Coolant_C" data-d="0">—</span> °C</div></div>
+  <div class="tile"><div class="k">Клапан печки: открыт</div><div class="v"><span data-k="Ihka_YWT_pct" data-d="0">—</span><span class="u">%</span></div><div class="s">время открытия <span data-k="Ihka_Valve_ms" data-d="0">—</span> мс · <span id="vIhkaValve">—</span></div></div>
+  <div class="tile" id="tPump"><div class="k">Доп. помпа (IHKA)</div><div class="v t" id="vIhkaPump">—</div><div class="s">байт 6 = <span id="vIhkaIo6">—</span></div></div>
+  <div class="tile"><div class="k">Вентилятор салона</div><div class="v"><span data-k="Ihka_Blower_pct" data-d="0">—</span><span class="u">%</span></div><div class="s">степень регулятора Y <span data-k="Ihka_Y_pct" data-d="0">—</span> %</div></div>
+  <div class="tile"><div class="k">Салон факт / задано</div><div class="v"><span data-k="Ihka_Tin_C" data-d="1">—</span><span class="u">°C</span></div><div class="s">задано <span data-k="Ihka_Soll_C" data-d="1">—</span> · с поправкой <span data-k="Ihka_SollKorr_C" data-d="1">—</span> °C</div></div>
+  <div class="tile"><div class="k">Улица (по IHKA)</div><div class="v"><span data-k="Ihka_Tout_C" data-d="1">—</span><span class="u">°C</span></div><div class="s">обороты по IHKA <span data-k="Ihka_RPM" data-d="0">—</span> · <span data-k="Ihka_Speed_kmh" data-d="0">—</span> км/ч</div></div>
+  <div class="tile"><div class="k">Связь с IHKA</div><div class="v t" id="vIhkaOk">—</div><div class="s">опрос раз в 2 с, включается в «Разбор → Настройки»</div></div>
+</div>
+<div class="msg">Цель «радиатор печки» задаёт IHKA, клапан открывается на YWT %. Если клапан открыт ~100 %, а радиатор печки заметно холоднее мотора — мало протока: доп. помпа, засор радиатора печки, воздух в системе. Если клапан не открывается при большой разнице цели и факта — клапан или его управление. Расшифровка по ihka46/ihka46_2 (0B02, 0B04); бит помпы у варианта ihka46_3 другой, поэтому байт 6 пишется целиком.</div>
 </div>
 
 </section>
@@ -250,9 +298,9 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <label><input type="checkbox" id="optRts"> RTS</label>
   <label><input type="checkbox" id="optVanos" checked> Опрашивать цели VANOS</label>
   <label><input type="checkbox" id="optEgs" checked> Опрашивать АКПП (GS20, 0x32)</label>
-  <label><input type="checkbox" id="optIhka"> Писать климат (IHKA, 0x5B) в общий лог</label>
-  <label>Команды IHKA <input id="ihkaCmd" value="0B" placeholder="hex через запятую" style="width:140px"></label>
-  <p>Климат опрашивается раз в 2 с. Раскладка ответа IHKA пока не известна, поэтому в лог идут сырые байты: колонки <code>IhkaOk</code> и <code>Ihka_hex</code> (ответы на команды через «|»). Рабочую команду подберите в DS2-консоли ниже, несколько команд пишутся через запятую.</p>
+  <label><input type="checkbox" id="optIhka"> Опрашивать климат (IHKA, 0x5B) и писать в лог</label>
+  <label>Доп. сырые команды IHKA <input id="ihkaCmd" value="" placeholder="напр. 0B01,0B07" style="width:160px"></label>
+  <p>Климат опрашивается раз в 2 с: <code>0B02</code> (регулятор: радиатор печки факт/цель, клапан, вентилятор, салон, улица) и <code>0B04</code> (выходы: клапан, доп. помпа). Раскладка взята из SGBD ihka46/ihka46_2 (EDIABAS). Колонки лога <code>Ihka_*</code>. Сырые ответы на дополнительные команды из поля выше пишутся в <code>Ihka_hex</code> через «|» (0B01 аналоговые входы, 0B03 пульт, 0B07 заслонки).</p>
   <label><button id="btnDemo">Демо без машины</button></label>
   <p>Расход «по впрыску» считается из времени открытия форсунок (минус ~1 мс мёртвого времени) при 237 см³/мин. «По ДМРВ» — из воздуха при лямбде 1, на сбросе газа и при обогащении врёт.</p>
   <p>DTR/RTS переключают режим у некоторых кабелей K+DCAN. Если DME не отвечает — попробуйте включить DTR и переподключиться.</p>
@@ -328,8 +376,17 @@ const BITS_DIGITAL = [['LoadState',0,0x03,null],['SwKO',0,0x80,0x80],['SwAC',0,0
   ['CatHeat',3,0x80,0x80],['DmtlValve',3,0x40,0x40],['EmlLamp',3,0x20,0x20],['MIL',3,0x10,0x10],['Purge',3,0x08,0x08],['DISA',3,0x04,0x04],['AscInt',3,0x02,0x02],['TmotStat',3,0x01,0x01],
   ['CruiseIdle',4,0x80,0x80],['CruiseDecel',4,0x40,0x40],['CruiseResume',4,0x20,0x20],['CruiseAccel',4,0x10,0x10],['CruiseTipDown',4,0x08,0x08],['CruiseTipUp',4,0x04,0x04],['CruiseOff',4,0x02,0x02],['CruiseHardOff',4,0x01,0x01],
   ['VanosActive',5,0x80,0x80],['VanosReady',5,0x40,0x40],['VanosPassive',5,0x20,0x20],['CrankAdaptOk',5,0x10,0x10],['LshDn2',5,0x08,0x08],['LshDn1',5,0x04,0x04],['LshUp2',5,0x02,0x02],['LshUp1',5,0x01,0x01]];
+// IHKA E46 (0x5B). Раскладка из ihka46.prg / ihka46_2.prg (BEST-код заданий STATUS_REGLERGROESSEN и STATUS_IO),
+// номера байтов от начала ответа (5B len A0 данные...), как в остальных блоках. Тип 9 = int16 младшим байтом вперёд.
+const BLOCK_IHKA_REG = ['0B02', [
+  ['Ihka_Soll_C',3,2,1/6,10],['Ihka_Tin_C',4,2,1/6,10],['Ihka_Tout_C',5,2,1/3,-45],['Ihka_WT_C',6,2,0.5,5],
+  ['Ihka_SollKorr_C',7,2,1/6,10],['Ihka_Fuehr_pct',8,9,1/256,0],['Ihka_Blower_pct',10,2,1,0],['Ihka_TinDelay_C',11,2,1/6,10],
+  ['Ihka_Y_pct',12,2,0.5,-27.5],['Ihka_WTSoll_C',13,2,0.5,5],['Ihka_YWT_pct',14,2,0.5,0],['Ihka_Valve_ms',15,5,1,0],
+  ['Ihka_Speed_kmh',17,2,1,0],['Ihka_RPM',18,2,100,0]], 0x5B];
+// 0B04: клапан печки — байт 3 бит 0x20; доп. помпа — байт 6 бит 0x04 (у варианта ihka46_3 бит 0x10, поэтому байт 6 пишется целиком)
+const BITS_IHKA_IO = [['Ihka_ValveOn',3,0x20,0x20],['Ihka_PumpOn',6,0x04,0x04],['Ihka_Io6',6,0xFF,null],['Ihka_AuxHeat',9,0x10,0x10],['Ihka_RearDefrost',9,0x40,0x40]];
 const EXTRA_COLS = ['Gear', 'GearSel', 'TccSlip_rpm', 'AxleDiff_kmh', 'EgsOk', 'IhkaOk', 'Ihka_hex'];
-const COLUMNS = [...BLOCK_MAIN[1], ...BLOCK_VANOS[1], ...BLOCK_ADAPT[1], ...BLOCK_RON[1], ...BLOCK_ROUGH[1], ...BLOCK_TQI[1], ...BLOCK_IDLEAD[1], ...BLOCK_CAT[1], ...BLOCK_OVERREV[1], ...BLOCK_EGS[1]].map(c => c[0]).concat(BITS_DIGITAL.map(b => b[0])).concat(BITS_EGS.map(b => b[0])).concat(EXTRA_COLS);
+const COLUMNS = [...BLOCK_MAIN[1], ...BLOCK_VANOS[1], ...BLOCK_ADAPT[1], ...BLOCK_RON[1], ...BLOCK_ROUGH[1], ...BLOCK_TQI[1], ...BLOCK_IDLEAD[1], ...BLOCK_CAT[1], ...BLOCK_OVERREV[1], ...BLOCK_EGS[1], ...BLOCK_IHKA_REG[1]].map(c => c[0]).concat(BITS_DIGITAL.map(b => b[0])).concat(BITS_EGS.map(b => b[0])).concat(BITS_IHKA_IO.map(b => b[0])).concat(EXTRA_COLS);
 
 const $ = id => document.getElementById(id);
 const msg = (t, err) => { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); $('msg').hidden = !t; };
@@ -431,6 +488,7 @@ function raw(r, p, t) {
   if (t === 3) return r[p] > 127 ? r[p] - 256 : r[p];
   if (t === 5) return (r[p] << 8) | r[p + 1];
   if (t === 7) { const v = (r[p] << 8) | r[p + 1]; return v > 32767 ? v - 65536 : v; }
+  if (t === 9) { const v = r[p] | (r[p + 1] << 8); return v > 32767 ? v - 65536 : v; }
 }
 async function readBlock(port, [cmd, fields, addr], out) {
   const r = await ds2(port, cmd, addr ?? DME);
@@ -448,19 +506,22 @@ async function readEgs(port, out) {
   decodeBits(r, BITS_EGS, out, 0);
 }
 
-// IHKA (адрес 0x5B): раскладка не выверена, в общий лог пишутся сырые ответы. Значение держится между опросами (раз в 2 с),
-// чтобы каждая строка лога имела последнее известное состояние климата
+// IHKA (адрес 0x5B): 0B02 и 0B04 расшифровываются, дополнительные команды пишутся сырыми в Ihka_hex.
+// Значения держатся между опросами (раз в 2 с), чтобы каждая строка лога имела последнее известное состояние климата.
+// Раньше по умолчанию слалась голая команда «0B» — IHKA на неё не отвечает (нужен номер блока: 0B01…0B07), отсюда IhkaOk=0 в логах.
 const IHKA = 0x5B;
-function ihkaCmds() { return ($('ihkaCmd').value || '').split(',').map(c => c.replace(/\s+/g, '')).filter(c => /^([0-9a-fA-F]{2})+$/.test(c)); }
+function ihkaCmds() { return ($('ihkaCmd').value || '').split(',').map(c => c.replace(/\s+/g, '').toUpperCase()).filter(c => /^([0-9A-F]{2})+$/.test(c) && c !== '0B'); }
 async function readIhka(port, out) {
+  await readBlock(port, BLOCK_IHKA_REG, out);
+  await readBits(port, '0B04', BITS_IHKA_IO, out, IHKA, 0); // номера байтов от начала ответа, как в BLOCK_IHKA_REG
   const parts = [];
-  for (const c of ihkaCmds()) parts.push((await ds2(port, c, IHKA)).map(b => b.toString(16).padStart(2, '0')).join(''));
-  if (!parts.length) throw new Error('не задана команда');
-  out.Ihka_hex = parts.join('|');
+  for (const c of ihkaCmds()) { try { parts.push((await ds2(port, c, IHKA)).map(b => b.toString(16).padStart(2, '0')).join('')); } catch (e) { parts.push('err'); } }
+  out.Ihka_hex = parts.length ? parts.join('|') : null;
 }
+function clearIhka(out) { for (const f of BLOCK_IHKA_REG[1]) out[f[0]] = null; for (const b of BITS_IHKA_IO) out[b[0]] = null; out.Ihka_hex = null; }
 
 // ===== состояние
-let ihkaErr = 0, ihkaRetry = 0, nextIhka = 0;
+let ihkaErr = 0, ihkaRetry = 0, nextIhka = 0, ihkaLastErr = '';
 let port = null, running = false, demo = false, egsErr = 0, egsDead = false, egsRetry = 0, egsLastErr = '', egsOk = 0, egsFail = 0;
 const cur = {}; let rec = null; const hist = [];
 let samples = 0, lastRateT = performance.now(), errs = 0, rateHz = 0;
@@ -534,8 +595,8 @@ async function pollLoop() {
         if ($('optIhka').checked && t >= nextIhka && t >= ihkaRetry) {
           nextIhka = t + 2000;
           try { await readIhka(port, cur); ihkaErr = 0; cur.IhkaOk = 1; }
-          catch (e) { cur.IhkaOk = 0; cur.Ihka_hex = null; if (++ihkaErr === 3) msg('Климат (0x5B): ' + e.message + ' — повторю через 10 с. Проверьте команду в настройках.'); if (ihkaErr >= 3) ihkaRetry = t + 10000; }
-        } else if (!$('optIhka').checked) { cur.IhkaOk = null; cur.Ihka_hex = null; }
+          catch (e) { cur.IhkaOk = 0; clearIhka(cur); ihkaLastErr = e.message; if (++ihkaErr === 3) msg('Климат (0x5B): ' + e.message + ' — повторю через 10 с.'); if (ihkaErr >= 3) ihkaRetry = t + 10000; }
+        } else if (!$('optIhka').checked) { cur.IhkaOk = null; clearIhka(cur); }
         if (t >= nextRough) { await readBlock(port, BLOCK_ROUGH, cur); nextRough = t + 1000; }
         if (t >= nextAdapt) { await readBlock(port, BLOCK_ADAPT, cur); await readBlock(port, BLOCK_RON, cur); await readBlock(port, BLOCK_TQI, cur); await readBlock(port, BLOCK_OVERREV, cur); await readBlock(port, BLOCK_IDLEAD, cur); try { await readBlock(port, BLOCK_CAT, cur); } catch (e) {} nextAdapt = t + 5000; }
         if ($('dsLive').checked && !dsBusy) await dsPoll();
@@ -587,6 +648,12 @@ function render() {
   $('vLsh').textContent = cur.LshUp1 == null ? '—' : ['до1', 'до2', 'после1', 'после2'].map((n, i) => n + ([cur.LshUp1, cur.LshUp2, cur.LshDn1, cur.LshDn2][i] ? '✓' : '✗')).join(' ');
   if (cur.LoadState != null) { const names = { SwKO: 'запрос КО', SwAC: 'AC', SwCruise: 'круиз-кнопка', SwClutch: 'сцепление', SwBrake: 'тормоз', SwBrakeTest: 'тормоз-тест', ClosedLoop1: 'λ1 замкнут', ClosedLoop2: 'λ2 замкнут', DfcoFlag: 'ОТСЕЧКА', Overrun: 'накат', Starting: 'пуск', GearIn: 'передача', EgsInt: 'срез EGS', CanOk: 'CAN', SLV: 'SLV', SLP: 'SLP', SSP: 'SSP', RLV: 'RLV', ExhFlap: 'заслонка выпуска', DMTL: 'DMTL', AcRelay: 'реле компрессора', FuelPump: 'бензонасос', CatHeat: 'прогрев кат.', DmtlValve: 'клапан DMTL', EmlLamp: 'лампа EML', MIL: 'MIL', Purge: 'адсорбер', DISA: 'DISA', AscInt: 'срез ASC', TmotStat: 'Tmot', CruiseIdle: 'круиз в покое', CruiseDecel: 'круиз−', CruiseResume: 'круиз resume', CruiseAccel: 'круиз+', CruiseOff: 'круиз выкл', VanosActive: 'VANOS активен', VanosReady: 'VANOS готов', VanosPassive: 'VANOS пассив', CrankAdaptOk: 'адапт. ДПКВ ок' };
     $('vFlags').textContent = Object.keys(names).filter(k => cur[k]).map(k => names[k]).join(' · ') || 'нет активных'; }
+  $('vIhkaOk').textContent = cur.IhkaOk == null ? 'выкл' : cur.IhkaOk ? 'отвечает' : 'нет ответа' + (ihkaLastErr ? ': ' + ihkaLastErr : '');
+  $('vIhkaValve').textContent = cur.Ihka_ValveOn == null ? '—' : cur.Ihka_ValveOn ? 'выход клапана вкл' : 'выход клапана выкл';
+  $('vIhkaPump').textContent = cur.Ihka_PumpOn == null ? '—' : cur.Ihka_PumpOn ? 'работает' : 'выкл';
+  $('vIhkaIo6').textContent = cur.Ihka_Io6 == null ? '—' : '0x' + cur.Ihka_Io6.toString(16).padStart(2, '0');
+  $('tPump').className = 'tile' + (cur.Ihka_PumpOn ? ' ok' : '');
+  { const d = (cur.Ihka_WTSoll_C ?? 0) - (cur.Ihka_WT_C ?? 0); $('tWt').className = 'tile' + (cur.Ihka_WT_C == null ? '' : d > 25 ? ' bad' : d > 10 ? ' warn' : ''); }
   $('vDfco').textContent = cur.Dfco ?? '—';
   $('sDfco').textContent = cur.Dfco == null ? 'педаль 0, >1500 об' : `накат ${cur.DfcoT.toFixed(1)} с · впрыск ${fmt(cur.Inj_ms, 2)} мс`;
   $('tDfco').className = 'tile' + (cur.Dfco === 'да' ? ' ok' : cur.Dfco === 'НЕТ' ? ' bad' : '');
@@ -625,6 +692,14 @@ function showTab(t) {
 }
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
 try { const t = localStorage.getItem('m54_tab'); if (t) showTab(t); } catch (e) {}
+// подвкладки «Показаний»: «Все» показывает всё подряд, как было раньше
+function showSub(s) {
+  for (const b of $('subtabs').querySelectorAll('[data-sub]')) b.classList.toggle('on', b.dataset.sub === s);
+  for (const el of $('tab-all').querySelectorAll('.sub')) el.hidden = s !== 'all' && el.dataset.sub !== s;
+  try { localStorage.setItem('m54_sub', s); } catch (e) {}
+}
+$('subtabs').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) showSub(b.dataset.sub); };
+{ let s = 'engine'; try { s = localStorage.getItem('m54_sub') || s; } catch (e) {} showSub($('subtabs').querySelector(`[data-sub="${s}"]`) ? s : 'engine'); }
 $('btnFs').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (e) {} };
 document.addEventListener('fullscreenchange', () => document.body.classList.toggle('fs', !!document.fullscreenElement));
 // свайп влево/вправо между вкладками
@@ -1132,6 +1207,9 @@ function demoFrame(o, t) {
   o.Coolant_C = 30 + warm * 62 + Math.sin(s / 7) * 1.5; o.Oil_C = 25 + warm * 70; o.ATF_C = 30 + warm * 55; o.RadOut_C = 10 + warm * 40; o.IAT_C = 20 + warm * 15;
   o.Ubatt_V = 13.8 + Math.sin(s) * 0.1; o.Baro_hPa = 998; o.IdleInt_pct = 0.5 + Math.sin(s / 3) * 2;
   o.Knock2_V = 0.2 + ped / 100 * 0.6; o.Knock5_V = 0.25 + ped / 100 * 0.5;
+  // климат: печка на максимуме, радиатор печки отстаёт от мотора (как при слабом протоке)
+  o.IhkaOk = 1; o.Ihka_Soll_C = 24; o.Ihka_SollKorr_C = 26; o.Ihka_Tin_C = 8 + warm * 10; o.Ihka_TinDelay_C = o.Ihka_Tin_C; o.Ihka_Tout_C = -18; o.Ihka_Blower_pct = 70; o.Ihka_Y_pct = 100; o.Ihka_Fuehr_pct = 0;
+  o.Ihka_WTSoll_C = 90; o.Ihka_WT_C = 15 + warm * 45; o.Ihka_YWT_pct = 100; o.Ihka_Valve_ms = 0; o.Ihka_ValveOn = 0; o.Ihka_PumpOn = 1; o.Ihka_Io6 = 0x04; o.Ihka_RPM = Math.round(o.RPM / 100) * 100; o.Ihka_Speed_kmh = o.Speed_kmh;
   for (let i = 1; i <= 6; i++) { o['Rough' + i] = Math.abs(Math.sin(s * (1 + i / 7)) * 0.6) + (i === 3 ? 2.5 : 0.2); o['Misfire' + i] = i === 3 ? 7 : 0; }
   o.LoadState = ped === 0 ? 1 : ped > 60 ? 3 : 2; o.ClosedLoop1 = o.ClosedLoop2 = ped > 60 || coast ? 0 : 1; o.DfcoFlag = coast ? 1 : 0; o.Overrun = ped === 0 && spd > 5 ? 1 : 0;
   o.GearIn = spd > 0 ? 1 : 0; o.EgsInt = (cyc > 6 && cyc < 18 && Math.abs((spd % 30) - 25) < 1) ? 1 : 0; o.AscInt = 0; o.AcRelay = 1; o.SwAC = 1; o.DISA = o.RPM > 3750 ? 0 : 1; o.ExhFlap = ped > 50 ? 1 : 0; o.SwBrake = cyc > 34 ? 1 : 0; o.CruiseIdle = 1;
