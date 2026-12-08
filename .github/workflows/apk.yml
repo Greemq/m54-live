@@ -1,0 +1,87 @@
+name: Android APK
+
+# Собирает приложение из текущих index.html и ecus.js. На main публикует файл
+# в выпуске apk-latest, откуда его скачивает страница /apk/.
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'ecus.js', 'android/**', '.github/workflows/apk.yml']
+  pull_request:
+    paths: ['index.html', 'ecus.js', 'android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        run: |
+          echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      # Постоянный ключ подписи нужен, чтобы новая версия ставилась поверх старой.
+      # Без секретов сборка подписывается временным ключом, и перед обновлением приложение придётся удалить.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "KEY_ALIAS=m54live"
+              echo "KEY_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "SIGNED_WITH=постоянный ключ"
+            } >> "$GITHUB_ENV"
+          else
+            echo "SIGNED_WITH=временный ключ" >> "$GITHUB_ENV"
+            echo "::warning::Секреты KEYSTORE_BASE64 и KEYSTORE_PASSWORD не заданы: APK подписан временным ключом."
+          fi
+
+      - name: Build
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Check APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk m54-live.apk
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs m54-live.apk | head -3
+          "$BT/aapt" dump badging m54-live.apk | head -3
+          unzip -l m54-live.apk | grep -E 'assets/www/(index.html|ecus.js|native-shim.js)'
+          test "$(unzip -l m54-live.apk | grep -cE 'assets/www/(index.html|ecus.js|native-shim.js)')" = 3
+          ls -l m54-live.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m54-live-apk
+          path: m54-live.apk
+
+      - name: Publish
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create apk-latest m54-live.apk \
+            --target "$GITHUB_SHA" \
+            --title "M54 Live для Android $VERSION_NAME" \
+            --notes "Версия $VERSION_NAME (сборка $VERSION_CODE), подпись: $SIGNED_WITH. Установка и описание: https://greemq.github.io/m54-live/apk/"

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">M54 Live</string>
+    <string name="svc_channel">Опрос автомобиля</string>
+    <string name="svc_title">M54 Live работает</string>
+    <string name="svc_text">Опрос и запись продолжаются в фоне</string>
+</resources>
