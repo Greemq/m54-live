@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Страница берётся из корня репозитория без изменений: index.html и ecus.js копируются в assets при сборке.
+def webOut = layout.buildDirectory.dir("webassets")
+def copyWeb = tasks.register("copyWeb", Copy) {
+    from(rootProject.projectDir.parentFile) {
+        include "index.html", "ecus.js"
+    }
+    into webOut.map { it.dir("www") }
+}
+
+def verCode = (System.getenv("VERSION_CODE") ?: "1") as Integer
+def verName = System.getenv("VERSION_NAME") ?: "dev"
+def ksFile = System.getenv("KEYSTORE_FILE")
+
+android {
+    namespace "kz.greemq.m54live"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "kz.greemq.m54live"
+        minSdk 24
+        // 33: службе переднего плана не нужен тип, а установка из файла разрешена на всех версиях Android.
+        targetSdk 33
+        versionCode verCode
+        versionName verName
+    }
+
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ksFile ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs = ["src/main/assets", webOut]
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+tasks.named("preBuild") { dependsOn copyWeb }

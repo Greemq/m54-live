@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>M54 Live для Android</title>
+<style>
+:root{--bg:#050505;--panel:#111010;--line:#2a2419;--fg:#f4e9d6;--fg2:#b07a2e;--ok:#5fd39b;--acc:#f5a623;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}
+h2{font-size:18px;margin:32px 0 10px;color:var(--acc)}
+p{margin:0 0 12px}
+.sub{color:var(--fg2);margin-bottom:22px}
+.btn{display:block;text-align:center;text-decoration:none;font-size:22px;font-weight:700;color:#050505;background:var(--acc);border-radius:14px;padding:20px 16px;min-height:68px}
+.btn:active{filter:brightness(.85)}
+.ver{margin-top:10px;font-size:14px;color:var(--fg2);min-height:21px}
+ol,ul{margin:0;padding-left:22px}
+li{margin-bottom:8px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+a{color:var(--acc)}
+code{font-size:.92em;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+</style>
+</head>
+<body>
+<main>
+  <h1>M54 Live для Android</h1>
+  <p class="sub">Та же страница, но опрос и запись не останавливаются, когда окно свёрнуто.</p>
+
+  <a class="btn" id="dl" href="https://github.com/Greemq/m54-live/releases/download/apk-latest/m54-live.apk">Скачать APK</a>
+  <div class="ver" id="ver"></div>
+
+  <h2>Установка</h2>
+  <ol>
+    <li>Нажмите «Скачать APK» и откройте скачанный файл.</li>
+    <li>Если Android спросит, разрешите установку из этого источника.</li>
+    <li>Подключите кабель. В окне «Открыть с помощью» выберите M54 Live и отметьте «Всегда»: так доступ к кабелю выдаётся сразу, и приложение будет запускаться само.</li>
+    <li>Разрешите уведомления. Пока идёт опрос, в шторке висит значок: по нему видно, что запись продолжается в фоне.</li>
+  </ol>
+
+  <h2>Чем отличается от страницы в Chrome</h2>
+  <div class="box">
+    <ul>
+      <li>Запись идёт при свёрнутом окне и другом приложении на экране.</li>
+      <li>Кнопка «Назад» сворачивает приложение, а не закрывает его.</li>
+      <li>Файлы сохраняются в папку «Загрузки/M54Live».</li>
+      <li>Настройки и библиотека логов свои, из Chrome они не переносятся. Репозиторий и токен GitHub нужно ввести в приложении ещё раз.</li>
+    </ul>
+  </div>
+
+  <h2>Обновление</h2>
+  <p>Приложение собирается заново при каждом изменении страницы. Чтобы обновиться, скачайте файл ещё раз и установите поверх.</p>
+  <p>Если Android пишет, что приложение не установлено, сборки подписаны разными ключами: удалите старую версию и поставьте новую. Настройки при этом сбросятся.</p>
+
+  <p style="margin-top:32px"><a href="../">Открыть страницу в браузере</a></p>
+</main>
+<script>
+// Версия и дата берутся из выпуска на GitHub. Если сеть недоступна, кнопка всё равно ведёт на файл.
+fetch('https://api.github.com/repos/Greemq/m54-live/releases/tags/apk-latest')
+  .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
+  .then(rel => {
+    const asset = (rel.assets || []).find(a => a.name.endsWith('.apk'));
+    const when = new Date(rel.published_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const version = (/Android\s+(\S+)/.exec(rel.name || '') || [])[1];
+    const size = asset ? (asset.size / 1048576).toFixed(1) + ' МБ' : '';
+    document.getElementById('ver').textContent = [version && 'Версия ' + version, 'собрана ' + when, size].filter(Boolean).join(' · ');
+    if (asset) document.getElementById('dl').href = asset.browser_download_url;
+  })
+  .catch(() => { document.getElementById('ver').textContent = 'Сборка ещё не опубликована или нет связи с GitHub.'; });
+</script>
+</body>
+</html>
