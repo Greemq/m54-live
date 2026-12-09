@@ -230,9 +230,11 @@ public class NativeBridge {
     @JavascriptInterface
     public String info() {
         try {
+            android.content.pm.PackageInfo pi = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
             return new JSONObject()
                     .put("app", true)
-                    .put("version", activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName)
+                    .put("version", pi.versionName)
+                    .put("code", pi.versionCode)
                     .put("sdk", Build.VERSION.SDK_INT)
                     .toString();
         } catch (Exception e) {
