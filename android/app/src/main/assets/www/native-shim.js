@@ -6,6 +6,8 @@
  *   - navigator.wakeLock → «не гасить экран»;
  *   - скачивание файлов через <a download> → папка «Загрузки/M54Live»;
  *   - navigator.clipboard.writeText → буфер обмена Android.
+ * Кроме того: дополняет старый системный WebView (на магнитолах он часто старее Chrome), собирает ошибки
+ * страницы для диагностики и показывает в шапке ненавязчивую отметку, когда вышла новая сборка приложения.
  * В обычном Chrome этот файл не загружается, страница работает как раньше.
  */
 (function () {
@@ -200,4 +202,102 @@
     const a = e.target && e.target.closest && e.target.closest('a[download]');
     if (a && isLocalFile(a) && e.isTrusted) { e.preventDefault(); save(a).catch(err => console.error(err)); }
   }, true);
+
+  // ===== старый WebView: чего не хватает странице
+  // Системный WebView на магнитолах обновляется отдельно от Chrome и бывает заметно старее.
+  try {
+    const C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+    if (C && !C.roundRect) {                     // появился в Chrome 99; без него рисование приборов обрывалось
+      C.roundRect = function (x, y, w, h, r) {
+        if (w < 0) { x += w; w = -w; }
+        if (h < 0) { y += h; h = -h; }
+        r = Array.isArray(r) ? Number(r[0]) || 0 : (typeof r === 'object' && r ? Number(r.x) || 0 : Number(r) || 0);
+        r = Math.max(0, Math.min(r, w / 2, h / 2));
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+      };
+    }
+    if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { value: function (i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; }, configurable: true, writable: true });
+    if (!Object.hasOwn) Object.hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    if (!String.prototype.replaceAll) String.prototype.replaceAll = function (a, b) { return a instanceof RegExp ? this.replace(a, b) : this.split(a).join(b); };
+  } catch (e) {}
+  const webview = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || '?';
+
+  // ===== ошибки страницы: копим последние, чтобы было что прислать
+  const errors = [];
+  const noteError = text => {
+    text = String(text).slice(0, 300);
+    const last = errors[errors.length - 1];
+    if (last && last.text === text) { last.n++; } else { errors.push({ text, n: 1, t: new Date().toISOString().slice(11, 19) }); if (errors.length > 20) errors.shift(); }
+    renderInfo();
+  };
+  window.addEventListener('error', e => noteError((e.message || 'ошибка') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '')));
+  window.addEventListener('unhandledrejection', e => noteError('promise: ' + ((e.reason && (e.reason.message || e.reason)) || '?')));
+
+  // ===== отметка о новой сборке и строка о приложении
+  const RELEASE_API = 'https://api.github.com/repos/Greemq/m54-live/releases/tags/apk-latest';
+  const RELEASE_PAGE = 'https://github.com/Greemq/m54-live/releases/tag/apk-latest';
+  let update = null;       // { name, code, url } — если на GitHub сборка новее установленной
+  let infoEl = null, chipEl = null;
+  function renderInfo() {
+    if (infoEl) {
+      const n = errors.reduce((s, e) => s + e.n, 0);
+      infoEl.textContent = 'Приложение ' + (info.version || '?') + (info.code ? ' (сборка ' + info.code + ')' : '') + ' · WebView ' + webview + ' · Android SDK ' + (info.sdk || '?') +
+        ' · ошибок страницы: ' + n + (update ? ' · доступна сборка ' + (update.name || update.code) : '') + '. Нажмите, чтобы скопировать диагностику.';
+    }
+    if (chipEl) {
+      chipEl.hidden = !update;
+      if (update) { chipEl.href = update.url; chipEl.title = 'Новая сборка ' + (update.name || update.code) + '. Скачать и установить поверх.'; }
+    }
+  }
+  function diagnostics() {
+    return ['M54 Live ' + (info.version || '?') + ' сборка ' + (info.code || '?'), 'SDK ' + (info.sdk || '?') + ', WebView ' + webview, navigator.userAgent,
+      'ошибки:'].concat(errors.length ? errors.map(e => e.t + ' ×' + e.n + ' ' + e.text) : ['нет']).join('\n');
+  }
+  function mountUi() {
+    const css = document.createElement('style');
+    css.textContent = 'a.m54-upd{display:inline-flex;align-items:center;padding:6px 12px;min-height:44px;border:1px solid var(--ok,#5fd39b);border-radius:10px;' +
+      'color:var(--ok,#5fd39b);text-decoration:none;font-size:14px;white-space:nowrap}a.m54-upd[hidden]{display:none}a.m54-upd svg{width:20px;height:20px;fill:currentColor;margin-right:6px}' +
+      '.m54-appinfo{font-size:13px;color:var(--fg2,#b07a2e);margin:10px 2px 2px;cursor:pointer}';
+    document.head.appendChild(css);
+    const bar = document.getElementById('topbar');
+    if (bar) {
+      chipEl = document.createElement('a');
+      chipEl.className = 'm54-upd'; chipEl.hidden = true; chipEl.rel = 'noopener';
+      chipEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M11 4h2v8.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4L11 12.2zM5 18h14v2H5z"/></svg><span>обновление</span>';
+      bar.appendChild(chipEl);
+    }
+    const settings = document.querySelector('details');
+    if (settings) {
+      infoEl = document.createElement('p');
+      infoEl.className = 'm54-appinfo';
+      infoEl.addEventListener('click', () => { N.copy(diagnostics()); });
+      settings.appendChild(infoEl);
+    }
+    renderInfo();
+  }
+  async function checkUpdate() {
+    try {
+      const r = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json();
+      const code = Number((/сборка\s+(\d+)/.exec(j.body || '') || [])[1]) || 0;
+      const name = (/(\d{4}\.\d\d\.\d\d-[0-9a-f]{7})/.exec(j.name || '') || [])[1] || '';
+      const apk = (j.assets || []).find(a => /\.apk$/i.test(a.name || ''));
+      const newer = info.code && code ? code > info.code : !!(name && info.version && info.version !== 'dev' && name !== info.version);
+      update = newer ? { name, code, url: (apk && apk.browser_download_url) || RELEASE_PAGE } : null;
+      renderInfo();
+    } catch (e) { /* нет сети: проверим позже */ }
+  }
+  const startUi = () => {
+    mountUi();
+    setTimeout(checkUpdate, 4000);
+    setInterval(checkUpdate, 30 * 60 * 1000);
+    window.addEventListener('online', () => setTimeout(checkUpdate, 3000));
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startUi); else startUi();
 })();

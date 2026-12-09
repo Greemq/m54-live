@@ -308,7 +308,7 @@ body.fs{padding:6px}body.fs .bar,body.fs .msg{display:none}body.fs #gauges{heigh
   <label><input type="checkbox" id="optRts"> RTS</label>
   <label><input type="checkbox" id="optVanos" checked> Опрашивать цели VANOS</label>
   <label><input type="checkbox" id="optEgs" checked> Опрашивать АКПП (GS20, 0x32)</label>
-  <label><input type="checkbox" id="optIhka"> Опрашивать климат (IHKA, 0x5B) и писать в лог</label>
+  <label><input type="checkbox" id="optIhka" checked> Опрашивать климат (IHKA, 0x5B) и писать в лог</label>
   <label>Доп. сырые команды IHKA <input id="ihkaCmd" value="" placeholder="напр. 0B01,0B07" style="width:160px"></label>
   <p>Климат опрашивается раз в 2 с: <code>0B02</code> (регулятор: радиатор печки факт/цель, клапан, вентилятор, салон, улица) и <code>0B04</code> (выходы: клапан, доп. помпа). Раскладка взята из SGBD ihka46/ihka46_2 (EDIABAS). Колонки лога <code>Ihka_*</code>. Сырые ответы на дополнительные команды из поля выше пишутся в <code>Ihka_hex</code> через «|» (0B01 аналоговые входы, 0B03 пульт, 0B07 заслонки).</p>
   <label><button id="btnDemo">Демо без машины</button></label>
